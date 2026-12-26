@@ -10,7 +10,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 
@@ -19,6 +19,8 @@ public class MaceSwap implements ClientModInitializer {
     private static final double MIN_FALL = 1.5;
 
     private boolean enabled = true;
+    // true = бить только во время падения (клавиша K)
+    private boolean fallOnly = false;
     // Самая высокая точка с начала падения
     private double peakY = Double.NaN;
 
@@ -29,7 +31,17 @@ public class MaceSwap implements ClientModInitializer {
         KeyMapping toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.maceswap.toggle", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, category));
 
+        KeyMapping mode = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.maceswap.mode", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (mode.consumeClick()) {
+                fallOnly = !fallOnly;
+                if (client.player != null) {
+                    client.player.sendSystemMessage(Component.literal(
+                            "MaceSwap: " + (fallOnly ? "только в падении" : "всегда")));
+                }
+            }
             while (toggle.consumeClick()) {
                 enabled = !enabled;
                 if (client.player != null) {
@@ -51,19 +63,21 @@ public class MaceSwap implements ClientModInitializer {
         // Считаем высоту падения сами
         if (player.onGround() || player.isFallFlying() || player.isInWater() || player.onClimbable()) {
             peakY = Double.NaN;
-            return;
+        } else if (Double.isNaN(peakY) || player.getY() > peakY) {
+            peakY = player.getY();
         }
-        if (Double.isNaN(peakY) || player.getY() > peakY) peakY = player.getY();
-        if (!enabled || player.getDeltaMovement().y >= 0 || peakY - player.getY() <= MIN_FALL) return;
+        boolean falling = !Double.isNaN(peakY) && player.getDeltaMovement().y < 0
+                && peakY - player.getY() > MIN_FALL;
+        if (!enabled || (fallOnly && !falling)) return;
 
         // Мышь не захвачена = открыто меню, инвентарь или чат
         if (!client.mouseHandler.isMouseGrabbed() || player.isSpectator()) return;
         if (!player.getMainHandItem().is(Items.MACE)) return;
         if (player.getAttackStrengthScale(0.5F) < 0.9F) return;
 
-        // Бьём только игрока, на которого наведён прицел
+        // Бьём игрока или моба, на которого наведён прицел
         if (!(client.hitResult instanceof EntityHitResult hit)) return;
-        if (!(hit.getEntity() instanceof Player target) || !target.isAlive()) return;
+        if (!(hit.getEntity() instanceof LivingEntity target) || !target.isAlive()) return;
         if (!player.isWithinEntityInteractionRange(target, 0.0)) return;
 
         client.gameMode.attack(player, target);
