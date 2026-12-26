@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "maceswap",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "MaceSwap",
-  "description": "Свап меч - булава при падении на игрока",
+  "description": "Автоудар булавой по игроку в прицеле",
   "environment": "client",
   "entrypoints": { "client": ["dev.maceswap.MaceSwap"] },
   "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
