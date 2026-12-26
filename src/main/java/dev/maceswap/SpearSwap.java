@@ -12,9 +12,9 @@ import net.minecraft.tags.ItemTags;
 // Тайминги «человеческие»: случайные задержки и редкие промахи.
 class SpearSwap {
     // Вероятность (в процентах), что нажатие вообще не сработает
-    private static final int MISS = 10;
+    private static final int MISS = 2;
     // Вероятность (в процентах), что после свапа не выйдет ударить
-    private static final int FUMBLE = 10;
+    private static final int FUMBLE = 3;
 
     private static final int IDLE = 0;
     private static final int WAIT_SWAP = 1;
@@ -50,7 +50,7 @@ class SpearSwap {
             if (slot < 0) return;
             restoreSlot = player.getInventory().getSelectedSlot();
             spearSlot = slot;
-            wait = delay(1, 3); // задержка перед свапом, 50–150 мс
+            wait = delay(1, 2); // задержка перед свапом, 50–100 мс
             phase = WAIT_SWAP;
             return;
         }
@@ -65,10 +65,10 @@ class SpearSwap {
             player.getInventory().setSelectedSlot(spearSlot);
             if (roll(FUMBLE)) {
                 // Свапнулся, но ударить не успел — возвращаем предмет
-                wait = delay(1, 3);
+                wait = delay(1, 2);
                 phase = WAIT_RESTORE;
             } else {
-                wait = delay(1, 3); // задержка перед ударом, 50–150 мс
+                wait = delay(1, 2); // задержка перед ударом, 50–100 мс
                 phase = WAIT_ATTACK;
             }
             return;
@@ -84,8 +84,8 @@ class SpearSwap {
             if (--wait > 0) return;
             InputConstants.Key attack = KeyMappingHelper.getBoundKeyOf(client.options.keyAttack);
             KeyMapping.click(attack);
-            // Обычно возвращаем предмет через 1–4 тика, иногда держим копьё чуть дольше
-            wait = roll(15) ? delay(4, 6) : delay(1, 4);
+            // Обычно возвращаем предмет через 1–3 тика, иногда держим копьё чуть дольше
+            wait = roll(10) ? delay(3, 5) : delay(1, 3);
             phase = WAIT_RESTORE;
             return;
         }
