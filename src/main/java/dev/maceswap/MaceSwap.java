@@ -20,7 +20,7 @@ public class MaceSwap implements ClientModInitializer {
 
     private boolean enabled = true;
     // true = бить только во время падения (клавиша K)
-    private boolean fallOnly = false;
+    private boolean fallOnly = true;
     // Самая высокая точка с начала падения
     private double peakY = Double.NaN;
 
@@ -73,7 +73,8 @@ public class MaceSwap implements ClientModInitializer {
         // Мышь не захвачена = открыто меню, инвентарь или чат
         if (!client.mouseHandler.isMouseGrabbed() || player.isSpectator()) return;
         if (!player.getMainHandItem().is(Items.MACE)) return;
-        if (player.getAttackStrengthScale(0.5F) < 0.9F) return;
+        // В падении бонус урона не зависит от перезарядки, поэтому ждём её только на земле
+        if (!falling && player.getAttackStrengthScale(0.5F) < 0.9F) return;
 
         // Бьём игрока или моба, на которого наведён прицел
         if (!(client.hitResult instanceof EntityHitResult hit)) return;
