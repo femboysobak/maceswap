@@ -20,6 +20,7 @@ public class MaceSwap implements ClientModInitializer {
 
     private final VaultClicker vault = new VaultClicker();
     private final ShieldBreaker shield = new ShieldBreaker();
+    private final SpearSwap spear = new SpearSwap();
     // Самая высокая точка с начала падения
     private double peakY = Double.NaN;
 
@@ -33,6 +34,9 @@ public class MaceSwap implements ClientModInitializer {
 
         KeyMapping mode = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.maceswap.mode", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
+
+        KeyMapping spearKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.maceswap.spear", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menu.consumeClick()) {
@@ -48,6 +52,7 @@ public class MaceSwap implements ClientModInitializer {
             }
             if (Settings.shield) shield.tick(client); // сначала щит, потом булава
             tick(client);
+            spear.tick(client, spearKey);
             if (Settings.vault) vault.tick(client);
         });
     }

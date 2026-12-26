@@ -9,7 +9,7 @@ class SettingsScreen extends Screen {
     private static final int WIDTH = 220;
     private static final int ROW = 28;
     private static final String[] NAMES = {
-            "Авто-удар булавой", "Бить только в падении", "Сбивать щит топором", "Клик по хранилищу"};
+            "Авто-удар булавой", "Бить только в падении", "Сбивать щит топором", "Клик по хранилищу", "Свап копья (по клавише)"};
 
     SettingsScreen() {
         super(Component.literal("MaceSwap"));
@@ -23,7 +23,8 @@ class SettingsScreen extends Screen {
             case 0 -> Settings.mace;
             case 1 -> Settings.fallOnly;
             case 2 -> Settings.shield;
-            default -> Settings.vault;
+            case 3 -> Settings.vault;
+            default -> Settings.spear;
         };
     }
 
@@ -32,7 +33,8 @@ class SettingsScreen extends Screen {
             case 0 -> Settings.mace = !Settings.mace;
             case 1 -> Settings.fallOnly = !Settings.fallOnly;
             case 2 -> Settings.shield = !Settings.shield;
-            default -> Settings.vault = !Settings.vault;
+            case 3 -> Settings.vault = !Settings.vault;
+            default -> Settings.spear = !Settings.spear;
         }
         Settings.save();
     }
