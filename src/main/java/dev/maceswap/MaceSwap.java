@@ -69,7 +69,7 @@ public class MaceSwap implements ClientModInitializer {
         restoreSlot = player.getInventory().getSelectedSlot();
         player.getInventory().setSelectedSlot(mace);
         client.gameMode.attack(player, target);
-        player.swing(InteractionHand.MAIN_HAND);
+        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
     }
 
     private int findMace(LocalPlayer player) {
