@@ -19,6 +19,7 @@ public class MaceSwap implements ClientModInitializer {
     private static final double MIN_FALL = 1.5;
 
     private boolean enabled = true;
+    private final VaultClicker vault = new VaultClicker();
     // true = бить только во время падения (клавиша K)
     private boolean fallOnly = true;
     // Самая высокая точка с начала падения
@@ -50,6 +51,7 @@ public class MaceSwap implements ClientModInitializer {
                 }
             }
             tick(client);
+            if (enabled) vault.tick(client);
         });
     }
 
