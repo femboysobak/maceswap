@@ -18,20 +18,18 @@ public class MaceSwap implements ClientModInitializer {
     // Минимальная высота падения, с которой булава бьёт усиленно
     private static final double MIN_FALL = 1.5;
 
-    private boolean enabled = true;
     private final VaultClicker vault = new VaultClicker();
     private final ShieldBreaker shield = new ShieldBreaker();
-    // true = бить только во время падения (клавиша K)
-    private boolean fallOnly = true;
     // Самая высокая точка с начала падения
     private double peakY = Double.NaN;
 
     @Override
     public void onInitializeClient() {
+        Settings.load();
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("maceswap", "main"));
-        KeyMapping toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.maceswap.toggle", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, category));
+        KeyMapping menu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.maceswap.menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, category));
 
         KeyMapping mode = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.maceswap.mode", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
@@ -44,16 +42,20 @@ public class MaceSwap implements ClientModInitializer {
                             "MaceSwap: " + (fallOnly ? "только в падении" : "всегда")));
                 }
             }
-            while (toggle.consumeClick()) {
-                enabled = !enabled;
+            while (menu.consumeClick()) {
+                client.gui.setScreen(new SettingsScreen());
+            }
+            while (mode.consumeClick()) {
+                Settings.fallOnly = !Settings.fallOnly;
+                Settings.save();
                 if (client.player != null) {
-                    client.player.sendSystemMessage(
-                            Component.literal("MaceSwap: " + (enabled ? "вкл" : "выкл")));
+                    client.player.sendSystemMessage(Component.literal(
+                            "MaceSwap: " + (Settings.fallOnly ? "только в падении" : "всегда")));
                 }
             }
-            if (enabled) shield.tick(client); // сначала щит, потом булава
+            if (Settings.shield) shield.tick(client); // сначала щит, потом булава
             tick(client);
-            if (enabled) vault.tick(client);
+            if (Settings.vault) vault.tick(client);
         });
     }
 
@@ -72,7 +74,7 @@ public class MaceSwap implements ClientModInitializer {
         }
         boolean falling = !Double.isNaN(peakY) && player.getDeltaMovement().y < 0
                 && peakY - player.getY() > MIN_FALL;
-        if (!enabled || (fallOnly && !falling)) return;
+        if (!Settings.mace || (Settings.fallOnly && !falling)) return;
 
         // Мышь не захвачена = открыто меню, инвентарь или чат
         if (!client.mouseHandler.isMouseGrabbed() || player.isSpectator()) return;
