@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "maceswap",
-  "version": "1.9.1",
-  "name": "MaceSwap",
-  "description": "Автоудар булавой по игроку в прицеле",
+  "version": "2.0.0",
+  "name": "Zoom",
+  "description": "Зум камеры (удерживайте клавишу) и клиентские функции",
   "environment": "client",
   "entrypoints": { "client": ["dev.maceswap.MaceSwap"] },
+  "mixins": ["maceswap.mixins.json"],
   "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
 }

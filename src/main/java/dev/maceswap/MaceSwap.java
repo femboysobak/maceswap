@@ -18,6 +18,12 @@ public class MaceSwap implements ClientModInitializer {
     // Минимальная высота падения, с которой булава бьёт усиленно
     private static final double MIN_FALL = 1.5;
 
+    // Остаются в options.txt, но в ванильном меню управления виден только зум
+    public static KeyMapping menuKey;
+    public static KeyMapping modeKey;
+    public static KeyMapping spearKey;
+    public static KeyMapping zoomKey;
+
     private final VaultClicker vault = new VaultClicker();
     private final ShieldBreaker shield = new ShieldBreaker();
     private final SpearSwap spear = new SpearSwap();
@@ -29,32 +35,41 @@ public class MaceSwap implements ClientModInitializer {
         Settings.load();
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("maceswap", "main"));
-        KeyMapping menu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.maceswap.menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, category));
 
-        KeyMapping mode = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        modeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.maceswap.mode", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
 
-        KeyMapping spearKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        spearKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.maceswap.spear", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, category));
 
+        zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.maceswap.zoom", InputConstants.Type.KEYBOARD, InputConstants.KEY_C, category));
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (menu.consumeClick()) {
+            while (menuKey.consumeClick()) {
                 client.gui.setScreen(new SettingsScreen());
             }
-            while (mode.consumeClick()) {
+            while (modeKey.consumeClick()) {
                 Settings.fallOnly = !Settings.fallOnly;
                 Settings.save();
                 if (client.player != null) {
                     client.player.sendSystemMessage(Component.literal(
-                            "MaceSwap: " + (Settings.fallOnly ? "только в падении" : "всегда")));
+                            "Zoom: " + (Settings.fallOnly ? "только в падении" : "всегда")));
                 }
             }
             if (Settings.shield) shield.tick(client); // сначала щит, потом булава
             tick(client);
             spear.tick(client, spearKey);
+            Zoom.tick(client, zoomKey);
             if (Settings.vault) vault.tick(client);
         });
+    }
+
+    // Эти бинды не показываем в ванильном списке клавиш
+    public static boolean isHiddenKeybind(KeyMapping key) {
+        return key == menuKey || key == modeKey || key == spearKey;
     }
 
     private void tick(Minecraft client) {
