@@ -20,6 +20,7 @@ public class MaceSwap implements ClientModInitializer {
 
     private boolean enabled = true;
     private final VaultClicker vault = new VaultClicker();
+    private final ShieldBreaker shield = new ShieldBreaker();
     // true = бить только во время падения (клавиша K)
     private boolean fallOnly = true;
     // Самая высокая точка с начала падения
@@ -50,6 +51,7 @@ public class MaceSwap implements ClientModInitializer {
                             Component.literal("MaceSwap: " + (enabled ? "вкл" : "выкл")));
                 }
             }
+            if (enabled) shield.tick(client); // сначала щит, потом булава
             tick(client);
             if (enabled) vault.tick(client);
         });
