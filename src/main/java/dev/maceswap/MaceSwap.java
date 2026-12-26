@@ -15,7 +15,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 
 public class MaceSwap implements ClientModInitializer {
+    // Минимальная высота падения, с которой булава бьёт усиленно
+    private static final double MIN_FALL = 1.5;
+
     private boolean enabled = true;
+    // Самая высокая точка с начала падения
+    private double peakY = Double.NaN;
 
     @Override
     public void onInitializeClient() {
@@ -38,7 +43,18 @@ public class MaceSwap implements ClientModInitializer {
 
     private void tick(Minecraft client) {
         LocalPlayer player = client.player;
-        if (!enabled || player == null || client.gameMode == null) return;
+        if (player == null || client.gameMode == null) {
+            peakY = Double.NaN;
+            return;
+        }
+
+        // Считаем высоту падения сами
+        if (player.onGround() || player.isFallFlying() || player.isInWater() || player.onClimbable()) {
+            peakY = Double.NaN;
+            return;
+        }
+        if (Double.isNaN(peakY) || player.getY() > peakY) peakY = player.getY();
+        if (!enabled || player.getDeltaMovement().y >= 0 || peakY - player.getY() <= MIN_FALL) return;
 
         // Мышь не захвачена = открыто меню, инвентарь или чат
         if (!client.mouseHandler.isMouseGrabbed() || player.isSpectator()) return;
@@ -51,6 +67,7 @@ public class MaceSwap implements ClientModInitializer {
         if (!player.isWithinEntityInteractionRange(target, 0.0)) return;
 
         client.gameMode.attack(player, target);
+        peakY = player.getY(); // после удара высота падения обнуляется
         player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
     }
 }
