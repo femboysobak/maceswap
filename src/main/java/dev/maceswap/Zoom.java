@@ -4,7 +4,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
 // Плавный зум камеры, пока зажата клавиша
-final class Zoom {
+public final class Zoom {
     // 0.25 = приближение в 4 раза
     private static final float HOLD = 0.25F;
     private static final float SPEED = 0.45F;
@@ -15,13 +15,13 @@ final class Zoom {
     private Zoom() {}
 
     static void tick(Minecraft client, KeyMapping key) {
-        if (client.player == null) {
+        if (client.player == null || client.mouseHandler == null) {
             reset();
             return;
         }
         oldFactor = factor;
-        // В меню и инвентаре не приближаем
-        float target = key.isDown() && client.screen == null ? HOLD : 1.0F;
+        // В меню и инвентаре мышь не захвачена — не приближаем
+        float target = key.isDown() && client.mouseHandler.isMouseGrabbed() ? HOLD : 1.0F;
         factor += (target - factor) * SPEED;
         if (Math.abs(target - factor) < 0.002F) factor = target;
     }
