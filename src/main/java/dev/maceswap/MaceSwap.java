@@ -35,13 +35,6 @@ public class MaceSwap implements ClientModInitializer {
                 "key.maceswap.mode", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (mode.consumeClick()) {
-                fallOnly = !fallOnly;
-                if (client.player != null) {
-                    client.player.sendSystemMessage(Component.literal(
-                            "MaceSwap: " + (fallOnly ? "только в падении" : "всегда")));
-                }
-            }
             while (menu.consumeClick()) {
                 client.gui.setScreen(new SettingsScreen());
             }
