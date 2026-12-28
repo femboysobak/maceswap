@@ -9,11 +9,12 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 class SettingsScreen extends Screen {
-    private static final int WIDTH = 220;
+    private static final int WIDTH = 250;
     private static final int ROW = 28;
     private static final int KEY_SECTION = 22;
     private static final String[] NAMES = {
-            "Авто-удар булавой", "Бить только в падении", "Сбивать щит топором", "Клик по хранилищу", "Свап копья (по клавише)"};
+            "Авто-удар булавой", "Бить только в падении", "Сбивать щит топором", "Клик по хранилищу", "Свап копья (по клавише)",
+            "Свап атрибутов (меч → булава)"};
     private static final String[] KEY_NAMES = {"Меню", "Режим", "Свап копья", "Зум"};
 
     private KeyMapping listening;
@@ -37,7 +38,8 @@ class SettingsScreen extends Screen {
             case 1 -> Settings.fallOnly;
             case 2 -> Settings.shield;
             case 3 -> Settings.vault;
-            default -> Settings.spear;
+            case 4 -> Settings.spear;
+            default -> Settings.swap;
         };
     }
 
@@ -47,7 +49,8 @@ class SettingsScreen extends Screen {
             case 1 -> Settings.fallOnly = !Settings.fallOnly;
             case 2 -> Settings.shield = !Settings.shield;
             case 3 -> Settings.vault = !Settings.vault;
-            default -> Settings.spear = !Settings.spear;
+            case 4 -> Settings.spear = !Settings.spear;
+            default -> Settings.swap = !Settings.swap;
         }
         Settings.save();
     }

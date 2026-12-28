@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "maceswap",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "Zoom",
   "description": "Зум камеры (удерживайте клавишу) и клиентские функции",
   "environment": "client",

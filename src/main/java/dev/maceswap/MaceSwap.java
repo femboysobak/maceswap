@@ -27,6 +27,7 @@ public class MaceSwap implements ClientModInitializer {
     private final VaultClicker vault = new VaultClicker();
     private final ShieldBreaker shield = new ShieldBreaker();
     private final SpearSwap spear = new SpearSwap();
+    private final SwordSwap swordSwap = new SwordSwap();
     // Самая высокая точка с начала падения
     private double peakY = Double.NaN;
 
@@ -87,6 +88,8 @@ public class MaceSwap implements ClientModInitializer {
         }
         boolean falling = !Double.isNaN(peakY) && player.getDeltaMovement().y < 0
                 && peakY - player.getY() > MIN_FALL;
+        // Свап атрибутов меч → булава в полёте на цель (не зависит от авто-удара булавой)
+        swordSwap.tick(client, player, falling);
         if (!Settings.mace || (Settings.fallOnly && !falling)) return;
 
         // Мышь не захвачена = открыто меню, инвентарь или чат

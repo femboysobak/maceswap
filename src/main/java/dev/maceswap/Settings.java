@@ -15,6 +15,7 @@ class Settings {
     static boolean shield = true;
     static boolean vault = true;
     static boolean spear = true;
+    static boolean swap = true;
 
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("maceswap.properties");
 
@@ -28,6 +29,7 @@ class Settings {
             shield = Boolean.parseBoolean(p.getProperty("shield", "true"));
             vault = Boolean.parseBoolean(p.getProperty("vault", "true"));
             spear = Boolean.parseBoolean(p.getProperty("spear", "true"));
+            swap = Boolean.parseBoolean(p.getProperty("swap", "true"));
         } catch (IOException ignored) {
             // остаются настройки по умолчанию
         }
@@ -40,6 +42,7 @@ class Settings {
         p.setProperty("shield", String.valueOf(shield));
         p.setProperty("vault", String.valueOf(vault));
         p.setProperty("spear", String.valueOf(spear));
+        p.setProperty("swap", String.valueOf(swap));
         try (Writer out = Files.newBufferedWriter(FILE)) {
             p.store(out, "MaceSwap");
         } catch (IOException ignored) {
