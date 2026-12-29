@@ -1,11 +1,11 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "dev.maceswap.mixin",
+  "package": "dev.zoomplus.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "CameraMixin",
-    "KeyBindsListMixin"
+    "CameraFovMixin",
+    "ControlsFilterMixin"
   ],
   "injectors": {
     "defaultRequire": 1

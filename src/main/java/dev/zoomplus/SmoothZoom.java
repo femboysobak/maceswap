@@ -1,18 +1,17 @@
-package dev.maceswap;
+package dev.zoomplus;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
-// Плавный зум камеры, пока зажата клавиша
-public final class Zoom {
-    // 0.25 = приближение в 4 раза
+// Плавное приближение камеры, пока зажата клавиша
+public final class SmoothZoom {
     private static final float HOLD = 0.25F;
     private static final float SPEED = 0.45F;
 
     private static float oldFactor = 1.0F;
     private static float factor = 1.0F;
 
-    private Zoom() {}
+    private SmoothZoom() {}
 
     static void tick(Minecraft client, KeyMapping key) {
         if (client.player == null || client.mouseHandler == null) {
@@ -20,7 +19,6 @@ public final class Zoom {
             return;
         }
         oldFactor = factor;
-        // В меню и инвентаре мышь не захвачена — не приближаем
         float target = key.isDown() && client.mouseHandler.isMouseGrabbed() ? HOLD : 1.0F;
         factor += (target - factor) * SPEED;
         if (Math.abs(target - factor) < 0.002F) factor = target;

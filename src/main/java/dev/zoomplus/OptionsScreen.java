@@ -1,4 +1,4 @@
-package dev.maceswap;
+package dev.zoomplus;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -8,18 +8,18 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-class SettingsScreen extends Screen {
+class OptionsScreen extends Screen {
     private static final int WIDTH = 250;
     private static final int ROW = 28;
     private static final int KEY_SECTION = 22;
     private static final String[] NAMES = {
-            "Авто-удар булавой", "Бить только в падении", "Сбивать щит топором", "Клик по хранилищу", "Свап копья (по клавише)",
-            "Свап атрибутов (меч → булава)"};
-    private static final String[] KEY_NAMES = {"Меню", "Режим", "Свап копья", "Зум"};
+            "Плавный зум", "Удержание клавиши", "Ограничение обзора", "Скрытие интерфейса",
+            "Быстрый возврат", "Дополнительный режим"};
+    private static final String[] KEY_NAMES = {"Меню", "Режим", "Действие", "Зум"};
 
     private KeyMapping listening;
 
-    SettingsScreen() {
+    OptionsScreen() {
         super(Component.literal("Zoom"));
     }
 
@@ -34,33 +34,33 @@ class SettingsScreen extends Screen {
 
     private boolean value(int i) {
         return switch (i) {
-            case 0 -> Settings.mace;
-            case 1 -> Settings.fallOnly;
-            case 2 -> Settings.shield;
-            case 3 -> Settings.vault;
-            case 4 -> Settings.spear;
-            default -> Settings.swap;
+            case 0 -> Prefs.mace;
+            case 1 -> Prefs.fallOnly;
+            case 2 -> Prefs.shield;
+            case 3 -> Prefs.vault;
+            case 4 -> Prefs.spear;
+            default -> Prefs.swap;
         };
     }
 
     private void flip(int i) {
         switch (i) {
-            case 0 -> Settings.mace = !Settings.mace;
-            case 1 -> Settings.fallOnly = !Settings.fallOnly;
-            case 2 -> Settings.shield = !Settings.shield;
-            case 3 -> Settings.vault = !Settings.vault;
-            case 4 -> Settings.spear = !Settings.spear;
-            default -> Settings.swap = !Settings.swap;
+            case 0 -> Prefs.mace = !Prefs.mace;
+            case 1 -> Prefs.fallOnly = !Prefs.fallOnly;
+            case 2 -> Prefs.shield = !Prefs.shield;
+            case 3 -> Prefs.vault = !Prefs.vault;
+            case 4 -> Prefs.spear = !Prefs.spear;
+            default -> Prefs.swap = !Prefs.swap;
         }
-        Settings.save();
+        Prefs.save();
     }
 
     private KeyMapping keyMapping(int i) {
         return switch (i) {
-            case 0 -> MaceSwap.menuKey;
-            case 1 -> MaceSwap.modeKey;
-            case 2 -> MaceSwap.spearKey;
-            default -> MaceSwap.zoomKey;
+            case 0 -> ZoomMod.menuKey;
+            case 1 -> ZoomMod.modeKey;
+            case 2 -> ZoomMod.actionKey;
+            default -> ZoomMod.zoomKey;
         };
     }
 
@@ -94,7 +94,6 @@ class SettingsScreen extends Screen {
             int ry = y + 30 + i * ROW;
             g.fill(x + 6, ry, x + WIDTH - 6, ry + ROW - 4, i == hovered ? 0xFF2E2E44 : 0xFF222232);
             g.text(font, NAMES[i], x + 14, ry + 8, 0xFFE5E7EB);
-            // переключатель
             boolean on = value(i);
             int sx = x + WIDTH - 44;
             g.fill(sx, ry + 6, sx + 30, ry + 18, on ? 0xFF22C55E : 0xFF4B5563);
@@ -102,7 +101,6 @@ class SettingsScreen extends Screen {
             g.fill(knob, ry + 8, knob + 8, ry + 16, 0xFFFFFFFF);
         }
 
-        // Клавиши: их не видно в ванильном меню управления
         g.text(font, "Клавиши (клик — изменить)", x + 14, keysHeaderY(), 0xFFA78BFA);
         int hoveredKey = keyRowAt(mouseX, mouseY);
         for (int i = 0; i < KEY_NAMES.length; i++) {

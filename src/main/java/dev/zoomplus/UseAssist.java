@@ -1,4 +1,4 @@
-package dev.maceswap;
+package dev.zoomplus;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -11,9 +11,9 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 
-// Вставляет ключ, когда в хранилище показывается навершие или книга "Порыв ветра"
-class VaultClicker {
+class UseAssist {
     private int pause = 0;
+    private int wait = -1;
 
     void tick(Minecraft client) {
         if (pause > 0) {
@@ -21,17 +21,46 @@ class VaultClicker {
             return;
         }
         LocalPlayer player = client.player;
-        if (player == null || client.level == null || client.gameMode == null) return;
-        if (!client.mouseHandler.isMouseGrabbed() || player.isSpectator()) return;
+        if (player == null || client.level == null || client.gameMode == null) {
+            wait = -1;
+            return;
+        }
+        if (!client.mouseHandler.isMouseGrabbed() || player.isSpectator()) {
+            wait = -1;
+            return;
+        }
 
         ItemStack key = player.getMainHandItem();
-        if (!key.is(Items.TRIAL_KEY) && !key.is(Items.OMINOUS_TRIAL_KEY)) return;
-        if (!(client.hitResult instanceof BlockHitResult hit)) return;
-        if (!(client.level.getBlockEntity(hit.getBlockPos()) instanceof VaultBlockEntity vault)) return;
-        if (!isWanted(vault.getSharedData().getDisplayItem())) return;
+        if (!key.is(Items.TRIAL_KEY) && !key.is(Items.OMINOUS_TRIAL_KEY)) {
+            wait = -1;
+            return;
+        }
+        if (!(client.hitResult instanceof BlockHitResult hit)) {
+            wait = -1;
+            return;
+        }
+        if (!(client.level.getBlockEntity(hit.getBlockPos()) instanceof VaultBlockEntity vault)) {
+            wait = -1;
+            return;
+        }
+        if (!isWanted(vault.getSharedData().getDisplayItem())) {
+            wait = -1;
+            return;
+        }
+
+        if (wait < 0) wait = Timing.delay(3, 7);
+        if (wait > 0) {
+            wait--;
+            return;
+        }
+        if (Timing.chance(4)) {
+            wait = Timing.delay(1, 3);
+            return;
+        }
 
         client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
-        pause = 40; // не жать повторно 2 секунды
+        wait = -1;
+        pause = Timing.delay(30, 50);
     }
 
     private boolean isWanted(ItemStack stack) {

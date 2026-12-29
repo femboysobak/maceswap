@@ -1,19 +1,15 @@
-package dev.maceswap;
+package dev.zoomplus;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.ItemTags;
 
-// По клавише: копьё в руку, обычный укол (как клик мышью), прежний предмет обратно.
-// Тайминги «человеческие»: случайные задержки и редкие промахи.
-class SpearSwap {
-    // Вероятность (в процентах), что нажатие вообще не сработает
+// По клавише: нужный предмет в руку, обычное действие (как клик мышью) и возврат обратно.
+class SlotAssist {
     private static final int MISS = 2;
-    // Вероятность (в процентах), что после свапа не выйдет ударить
     private static final int FUMBLE = 3;
 
     private static final int IDLE = 0;
@@ -35,47 +31,42 @@ class SpearSwap {
             reset();
             return;
         }
-        // Открыли меню, инвентарь или чат — отменяем начатую последовательность
         if (phase != IDLE && !client.mouseHandler.isMouseGrabbed()) {
             cancel(player);
             return;
         }
 
         if (phase == IDLE) {
-            if (!pressed || !Settings.spear || player.isSpectator()) return;
+            if (!pressed || !Prefs.spear || player.isSpectator()) return;
             if (player.getMainHandItem().is(ItemTags.SPEARS)) return;
-            // Иногда просто не успеваем нажать — ничего не делаем
-            if (roll(MISS)) return;
+            if (Timing.chance(MISS)) return;
             int slot = findSpear(player);
             if (slot < 0) return;
             restoreSlot = player.getInventory().getSelectedSlot();
             spearSlot = slot;
-            wait = delay(1, 2); // задержка перед свапом, 50–100 мс
+            wait = Timing.delay(1, 2);
             phase = WAIT_SWAP;
             return;
         }
 
         if (phase == WAIT_SWAP) {
-            // Игрок сам сменил слот — не дёргаем его обратно
             if (player.getInventory().getSelectedSlot() != restoreSlot) {
                 cancel(player);
                 return;
             }
             if (--wait > 0) return;
             player.getInventory().setSelectedSlot(spearSlot);
-            if (roll(FUMBLE)) {
-                // Свапнулся, но ударить не успел — возвращаем предмет
-                wait = delay(1, 2);
+            if (Timing.chance(FUMBLE)) {
+                wait = Timing.delay(1, 2);
                 phase = WAIT_RESTORE;
             } else {
-                wait = delay(1, 2); // задержка перед ударом, 50–100 мс
+                wait = Timing.delay(1, 2);
                 phase = WAIT_ATTACK;
             }
             return;
         }
 
         if (phase == WAIT_ATTACK) {
-            // Слот сменили вручную или копьё пропало — отменяем
             if (player.getInventory().getSelectedSlot() != spearSlot
                     || !player.getInventory().getItem(spearSlot).is(ItemTags.SPEARS)) {
                 cancel(player);
@@ -84,13 +75,11 @@ class SpearSwap {
             if (--wait > 0) return;
             InputConstants.Key attack = KeyMappingHelper.getBoundKeyOf(client.options.keyAttack);
             KeyMapping.click(attack);
-            // Обычно возвращаем предмет через 1–3 тика, иногда держим копьё чуть дольше
-            wait = roll(10) ? delay(3, 5) : delay(1, 3);
+            wait = Timing.chance(10) ? Timing.delay(3, 5) : Timing.delay(1, 3);
             phase = WAIT_RESTORE;
             return;
         }
 
-        // WAIT_RESTORE
         if (--wait > 0) return;
         if (player.getInventory().getSelectedSlot() == spearSlot) {
             player.getInventory().setSelectedSlot(restoreSlot);
@@ -103,17 +92,6 @@ class SpearSwap {
             if (player.getInventory().getItem(slot).is(ItemTags.SPEARS)) return slot;
         }
         return -1;
-    }
-
-    // Случайная задержка в тиках с перекосом к середине диапазона, как у человека
-    private static int delay(int min, int max) {
-        ThreadLocalRandom r = ThreadLocalRandom.current();
-        int span = max - min;
-        return min + (r.nextInt(span + 1) + r.nextInt(span + 1)) / 2;
-    }
-
-    private static boolean roll(int percent) {
-        return ThreadLocalRandom.current().nextInt(100) < percent;
     }
 
     private void cancel(LocalPlayer player) {

@@ -2,17 +2,29 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
 }
 
-version = '2.1.0'
-group = 'dev.maceswap'
+version = '2.2.0'
+group = 'dev.zoomplus'
 
 base {
     archivesName = 'zoom'
+}
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    proguardCli {
+        canBeConsumed = false
+        canBeResolved = true
+    }
 }
 
 dependencies {
     minecraft 'com.mojang:minecraft:26.3'
     implementation 'net.fabricmc:fabric-loader:0.19.5'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.170.0+26.3'
+    proguardCli 'com.guardsquare:proguard-base:7.10.0'
 }
 
 java {
@@ -21,4 +33,27 @@ java {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+def obfuscateJar = tasks.register('obfuscateJar', JavaExec) {
+    dependsOn tasks.named('remapJar')
+    classpath = configurations.proguardCli
+    mainClass = 'proguard.ProGuard'
+    doFirst {
+        def inJar = tasks.named('remapJar').get().archiveFile.get().asFile
+        def outDir = layout.buildDirectory.dir('obf').get().asFile
+        outDir.mkdirs()
+        def outJar = new File(outDir, inJar.name)
+        args = ['-injars', inJar.absolutePath, '-outjars', outJar.absolutePath, '@' + file('proguard.pro').absolutePath]
+    }
+    doLast {
+        def inJar = tasks.named('remapJar').get().archiveFile.get().asFile
+        def outJar = new File(layout.buildDirectory.dir('obf').get().asFile, inJar.name)
+        if (!outJar.exists()) throw new GradleException('ProGuard output not found: ' + outJar)
+        java.nio.file.Files.copy(outJar.toPath(), inJar.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+tasks.named('build') {
+    dependsOn obfuscateJar
 }
