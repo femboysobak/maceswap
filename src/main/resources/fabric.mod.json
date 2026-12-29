@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "zoomplus",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "name": "Zoom",
   "description": "Плавный зум камеры по удерживаемой клавише",
   "environment": "client",

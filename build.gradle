@@ -1,8 +1,12 @@
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
 plugins {
     id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
 }
 
-version = '2.2.0'
+version = '2.3.0'
 group = 'dev.zoomplus'
 
 base {
@@ -35,6 +39,8 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+def mappingFile = layout.buildDirectory.file('obf/mapping.txt')
+
 def obfuscateJar = tasks.register('obfuscateJar', JavaExec) {
     dependsOn tasks.named('jar')
     classpath = configurations.proguardCli
@@ -44,7 +50,10 @@ def obfuscateJar = tasks.register('obfuscateJar', JavaExec) {
         def outDir = layout.buildDirectory.dir('obf').get().asFile
         outDir.mkdirs()
         def outJar = new File(outDir, inJar.name)
-        args = ['-injars', inJar.absolutePath, '-outjars', outJar.absolutePath, '@' + file('proguard.pro').absolutePath]
+        def map = mappingFile.get().asFile
+        if (map.exists()) map.delete()
+        args = ['-injars', inJar.absolutePath, '-outjars', outJar.absolutePath,
+                '-printmapping', map.absolutePath, '@' + file('proguard.pro').absolutePath]
     }
     doLast {
         def inJar = tasks.named('jar').get().archiveFile.get().asFile
@@ -54,6 +63,84 @@ def obfuscateJar = tasks.register('obfuscateJar', JavaExec) {
     }
 }
 
-tasks.named('build') {
+def packJar = tasks.register('packJar') {
     dependsOn obfuscateJar
+    doLast {
+        def jarFile = tasks.named('jar').get().archiveFile.get().asFile
+        def mapFile = mappingFile.get().asFile
+        if (!jarFile.exists()) throw new GradleException('Jar not found: ' + jarFile)
+        if (!mapFile.exists()) throw new GradleException('Mapping not found: ' + mapFile)
+
+        def mapping = [:]
+        mapFile.eachLine('UTF-8') { line ->
+            def m = line =~ /^(\S+) -> (\S+):$/
+            if (m.matches()) mapping[m.group(1)] = m.group(2)
+        }
+
+        def originals = [
+                'dev.zoomplus.Timing',
+                'dev.zoomplus.TargetAssist',
+                'dev.zoomplus.GuardAssist',
+                'dev.zoomplus.UseAssist',
+                'dev.zoomplus.ExtraAssist',
+                'dev.zoomplus.SlotAssist',
+                'dev.zoomplus.Core'
+        ]
+        def hidden = originals.collect { orig ->
+            def obf = mapping[orig]
+            if (obf == null) throw new GradleException('No mapping for ' + orig)
+            obf
+        }
+        def entry = mapping['dev.zoomplus.Core']
+        if (entry == null) throw new GradleException('No mapping for entry')
+        def hiddenPaths = hidden.collect { it.replace('.', '/') + '.class' } as Set
+
+        def zip = new ZipFile(jarFile)
+        def blobs = [:]
+        hidden.each { name ->
+            def ze = zip.getEntry(name.replace('.', '/') + '.class')
+            if (ze == null) throw new GradleException('Missing class: ' + name)
+            blobs[name] = zip.getInputStream(ze).bytes
+        }
+
+        def raw = new ByteArrayOutputStream()
+        def dos = new DataOutputStream(raw)
+        dos.writeUTF(entry)
+        dos.writeInt(hidden.size())
+        hidden.each { name ->
+            def b = blobs[name]
+            dos.writeInt(b.length)
+            dos.write(b)
+        }
+        dos.flush()
+        byte[] payload = raw.toByteArray()
+        byte[] key = [0x5B, 0x27, 0x6C, 0x31, 0x74, 0x2A, 0x4D, 0x69,
+                      0x33, 0x58, 0x71, 0x24, 0x62, 0x3E, 0x4F, 0x76,
+                      0x29, 0x55, 0x6A, 0x37, 0x41, 0x2D, 0x7A, 0x5E] as byte[]
+        for (int i = 0; i < payload.length; i++) {
+            payload[i] = (byte) ((payload[i] & 0xFF) ^ (key[(i * 7 + 3) % key.length] & 0xFF) ^ (i * 31))
+        }
+
+        def tmp = new File(jarFile.parentFile, jarFile.name + '.tmp')
+        def out = new ZipOutputStream(new FileOutputStream(tmp))
+        zip.entries().each { ze ->
+            if (ze.isDirectory()) return
+            if (hiddenPaths.contains(ze.name)) return
+            out.putNextEntry(new ZipEntry(ze.name))
+            out.write(zip.getInputStream(ze).bytes)
+            out.closeEntry()
+        }
+        zip.close()
+        out.putNextEntry(new ZipEntry('assets/zoomplus/extras.dat'))
+        out.write(payload)
+        out.closeEntry()
+        out.close()
+        if (!tmp.renameTo(jarFile)) {
+            java.nio.file.Files.move(tmp.toPath(), jarFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+
+tasks.named('build') {
+    dependsOn packJar
 }

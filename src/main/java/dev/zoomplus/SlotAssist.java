@@ -22,10 +22,7 @@ class SlotAssist {
     private int restoreSlot = -1;
     private int targetSlot = -1;
 
-    void tick(Minecraft client, KeyMapping bind) {
-        boolean pressed = false;
-        while (bind.consumeClick()) pressed = true;
-
+    void tick(Minecraft client, boolean pressed) {
         LocalPlayer player = client.player;
         if (player == null || client.gameMode == null) {
             reset();
