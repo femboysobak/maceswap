@@ -13,14 +13,14 @@ class SlotAssist {
     private static final int FUMBLE = 3;
 
     private static final int IDLE = 0;
-    private static final int WAIT_SWAP = 1;
+    private static final int WAIT_PICK = 1;
     private static final int WAIT_ATTACK = 2;
     private static final int WAIT_RESTORE = 3;
 
     private int phase = IDLE;
     private int wait = 0;
     private int restoreSlot = -1;
-    private int spearSlot = -1;
+    private int targetSlot = -1;
 
     void tick(Minecraft client, KeyMapping bind) {
         boolean pressed = false;
@@ -37,25 +37,25 @@ class SlotAssist {
         }
 
         if (phase == IDLE) {
-            if (!pressed || !Prefs.spear || player.isSpectator()) return;
+            if (!pressed || !Prefs.quickBack || player.isSpectator()) return;
             if (player.getMainHandItem().is(ItemTags.SPEARS)) return;
             if (Timing.chance(MISS)) return;
-            int slot = findSpear(player);
+            int slot = findItem(player);
             if (slot < 0) return;
             restoreSlot = player.getInventory().getSelectedSlot();
-            spearSlot = slot;
+            targetSlot = slot;
             wait = Timing.delay(1, 2);
-            phase = WAIT_SWAP;
+            phase = WAIT_PICK;
             return;
         }
 
-        if (phase == WAIT_SWAP) {
+        if (phase == WAIT_PICK) {
             if (player.getInventory().getSelectedSlot() != restoreSlot) {
                 cancel(player);
                 return;
             }
             if (--wait > 0) return;
-            player.getInventory().setSelectedSlot(spearSlot);
+            player.getInventory().setSelectedSlot(targetSlot);
             if (Timing.chance(FUMBLE)) {
                 wait = Timing.delay(1, 2);
                 phase = WAIT_RESTORE;
@@ -67,8 +67,8 @@ class SlotAssist {
         }
 
         if (phase == WAIT_ATTACK) {
-            if (player.getInventory().getSelectedSlot() != spearSlot
-                    || !player.getInventory().getItem(spearSlot).is(ItemTags.SPEARS)) {
+            if (player.getInventory().getSelectedSlot() != targetSlot
+                    || !player.getInventory().getItem(targetSlot).is(ItemTags.SPEARS)) {
                 cancel(player);
                 return;
             }
@@ -81,13 +81,13 @@ class SlotAssist {
         }
 
         if (--wait > 0) return;
-        if (player.getInventory().getSelectedSlot() == spearSlot) {
+        if (player.getInventory().getSelectedSlot() == targetSlot) {
             player.getInventory().setSelectedSlot(restoreSlot);
         }
         reset();
     }
 
-    private static int findSpear(LocalPlayer player) {
+    private static int findItem(LocalPlayer player) {
         for (int slot = 0; slot < 9; slot++) {
             if (player.getInventory().getItem(slot).is(ItemTags.SPEARS)) return slot;
         }
@@ -95,7 +95,7 @@ class SlotAssist {
     }
 
     private void cancel(LocalPlayer player) {
-        if (phase != IDLE && player.getInventory().getSelectedSlot() == spearSlot) {
+        if (phase != IDLE && player.getInventory().getSelectedSlot() == targetSlot) {
             player.getInventory().setSelectedSlot(restoreSlot);
         }
         reset();
@@ -105,6 +105,6 @@ class SlotAssist {
         phase = IDLE;
         wait = 0;
         restoreSlot = -1;
-        spearSlot = -1;
+        targetSlot = -1;
     }
 }

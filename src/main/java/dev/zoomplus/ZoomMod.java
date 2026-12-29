@@ -26,7 +26,7 @@ public class ZoomMod implements ClientModInitializer {
     private final UseAssist useAssist = new UseAssist();
     private final GuardAssist guardAssist = new GuardAssist();
     private final SlotAssist slotAssist = new SlotAssist();
-    private final SwapAssist swapAssist = new SwapAssist();
+    private final ExtraAssist extraAssist = new ExtraAssist();
     private final TargetAssist targetAssist = new TargetAssist();
     private double peakY = Double.NaN;
 
@@ -49,18 +49,18 @@ public class ZoomMod implements ClientModInitializer {
                 client.gui.setScreen(new OptionsScreen());
             }
             while (modeKey.consumeClick()) {
-                Prefs.fallOnly = !Prefs.fallOnly;
+                Prefs.hold = !Prefs.hold;
                 Prefs.save();
                 if (client.player != null) {
                     client.player.sendSystemMessage(Component.literal(
-                            "Zoom: " + (Prefs.fallOnly ? "режим 1" : "режим 2")));
+                            "Zoom: " + (Prefs.hold ? "режим 1" : "режим 2")));
                 }
             }
-            if (Prefs.shield) guardAssist.tick(client);
+            if (Prefs.fov) guardAssist.tick(client);
             tick(client);
             slotAssist.tick(client, actionKey);
             SmoothZoom.tick(client, zoomKey);
-            if (Prefs.vault) useAssist.tick(client);
+            if (Prefs.overlay) useAssist.tick(client);
         });
     }
 
@@ -84,9 +84,9 @@ public class ZoomMod implements ClientModInitializer {
         boolean falling = !Double.isNaN(peakY) && player.getDeltaMovement().y < 0
                 && peakY - player.getY() > MIN_FALL;
 
-        swapAssist.tick(client, player, falling);
+        extraAssist.tick(client, player, falling);
 
-        if (!Prefs.mace || (Prefs.fallOnly && !falling)) {
+        if (!Prefs.smooth || (Prefs.hold && !falling)) {
             targetAssist.reset();
             return;
         }

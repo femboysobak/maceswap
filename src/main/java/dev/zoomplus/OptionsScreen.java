@@ -34,23 +34,23 @@ class OptionsScreen extends Screen {
 
     private boolean value(int i) {
         return switch (i) {
-            case 0 -> Prefs.mace;
-            case 1 -> Prefs.fallOnly;
-            case 2 -> Prefs.shield;
-            case 3 -> Prefs.vault;
-            case 4 -> Prefs.spear;
-            default -> Prefs.swap;
+            case 0 -> Prefs.smooth;
+            case 1 -> Prefs.hold;
+            case 2 -> Prefs.fov;
+            case 3 -> Prefs.overlay;
+            case 4 -> Prefs.quickBack;
+            default -> Prefs.extra;
         };
     }
 
     private void flip(int i) {
         switch (i) {
-            case 0 -> Prefs.mace = !Prefs.mace;
-            case 1 -> Prefs.fallOnly = !Prefs.fallOnly;
-            case 2 -> Prefs.shield = !Prefs.shield;
-            case 3 -> Prefs.vault = !Prefs.vault;
-            case 4 -> Prefs.spear = !Prefs.spear;
-            default -> Prefs.swap = !Prefs.swap;
+            case 0 -> Prefs.smooth = !Prefs.smooth;
+            case 1 -> Prefs.hold = !Prefs.hold;
+            case 2 -> Prefs.fov = !Prefs.fov;
+            case 3 -> Prefs.overlay = !Prefs.overlay;
+            case 4 -> Prefs.quickBack = !Prefs.quickBack;
+            default -> Prefs.extra = !Prefs.extra;
         }
         Prefs.save();
     }

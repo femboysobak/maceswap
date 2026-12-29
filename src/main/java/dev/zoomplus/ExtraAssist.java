@@ -10,12 +10,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 
-class SwapAssist {
+class ExtraAssist {
     private static final float MIN_CHARGE = 0.9F;
     private int wait = -1;
 
     void tick(Minecraft client, LocalPlayer player, boolean falling) {
-        if (!Prefs.swap || client.gameMode == null || !client.mouseHandler.isMouseGrabbed() || player.isSpectator()) {
+        if (!Prefs.extra || client.gameMode == null || !client.mouseHandler.isMouseGrabbed() || player.isSpectator()) {
             wait = -1;
             return;
         }
@@ -45,8 +45,8 @@ class SwapAssist {
         }
 
         int swordSlot = player.getInventory().getSelectedSlot();
-        int maceSlot = findMace(player, swordSlot);
-        if (maceSlot < 0) {
+        int extraSlot = findExtra(player, swordSlot);
+        if (extraSlot < 0) {
             wait = -1;
             return;
         }
@@ -61,10 +61,10 @@ class SwapAssist {
             return;
         }
 
-        ItemStack mace = player.getInventory().getItem(maceSlot);
-        player.getInventory().setSelectedSlot(maceSlot);
+        ItemStack extra = player.getInventory().getItem(extraSlot);
+        player.getInventory().setSelectedSlot(extraSlot);
         client.gameMode.attack(player, target);
-        player.swing(InteractionHand.MAIN_HAND, mace.getAttackAnimation(), false);
+        player.swing(InteractionHand.MAIN_HAND, extra.getAttackAnimation(), false);
         player.getInventory().setSelectedSlot(swordSlot);
         // Обычно слот возвращается сразу, иногда — следующим тиком, как при ручном свапе
         if (Timing.chance(75)) {
@@ -73,7 +73,7 @@ class SwapAssist {
         wait = -1;
     }
 
-    private static int findMace(LocalPlayer player, int exclude) {
+    private static int findExtra(LocalPlayer player, int exclude) {
         for (int slot = 0; slot < 9; slot++) {
             if (slot != exclude && player.getInventory().getItem(slot).is(Items.MACE)) return slot;
         }

@@ -1,6 +1,6 @@
 package dev.zoomplus;
 
-// Задержка реакции и редкий промах перед автоматическим ударом
+// Плавный отклик на удержание
 class TargetAssist {
     private int wait = -1;
 

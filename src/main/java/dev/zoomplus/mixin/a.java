@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Camera.class)
-public class CameraFovMixin {
+public class a {
     @Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
     private void applyFov(float partialTicks, CallbackInfoReturnable<Float> cir) {
         float multiplier = SmoothZoom.fovMultiplier(partialTicks);

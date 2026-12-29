@@ -39,11 +39,11 @@ class UseAssist {
             wait = -1;
             return;
         }
-        if (!(client.level.getBlockEntity(hit.getBlockPos()) instanceof VaultBlockEntity vault)) {
+        if (!(client.level.getBlockEntity(hit.getBlockPos()) instanceof VaultBlockEntity block)) {
             wait = -1;
             return;
         }
-        if (!isWanted(vault.getSharedData().getDisplayItem())) {
+        if (!isWanted(block.getSharedData().getDisplayItem())) {
             wait = -1;
             return;
         }

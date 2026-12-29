@@ -9,8 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(KeyBindsList.class)
-public class ControlsFilterMixin {
-    // В ванильном списке управления оставляем только зум; остальные бинды — в меню мода
+public class b {
     @Redirect(method = "<init>", at = @At(value = "INVOKE",
             target = "Lorg/apache/commons/lang3/ArrayUtils;clone([Ljava/lang/Object;)[Ljava/lang/Object;"))
     private Object[] filterKeybinds(Object[] original) {

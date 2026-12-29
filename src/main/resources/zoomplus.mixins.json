@@ -4,8 +4,8 @@
   "package": "dev.zoomplus.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "CameraFovMixin",
-    "ControlsFilterMixin"
+    "a",
+    "b"
   ],
   "injectors": {
     "defaultRequire": 1
