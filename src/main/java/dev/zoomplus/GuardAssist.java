@@ -3,7 +3,6 @@ package dev.zoomplus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -12,13 +11,24 @@ import net.minecraft.world.phys.EntityHitResult;
 class GuardAssist {
     private int pause = 0;
     private int wait = -1;
+    private int pendingRestore = -1;
+    private int pendingSlot = -1;
 
     void tick(Minecraft client) {
+        LocalPlayer player = client.player;
+        if (pendingRestore >= 0) {
+            if (player != null && player.getInventory().getSelectedSlot() == pendingSlot) {
+                player.getInventory().setSelectedSlot(pendingRestore);
+            }
+            pendingRestore = -1;
+            pendingSlot = -1;
+            pause = Timing.delay(8, 16);
+            return;
+        }
         if (pause > 0) {
             pause--;
             return;
         }
-        LocalPlayer player = client.player;
         if (player == null || client.gameMode == null) {
             wait = -1;
             return;
@@ -69,12 +79,10 @@ class GuardAssist {
             return;
         }
 
-        int previous = player.getInventory().getSelectedSlot();
+        pendingRestore = player.getInventory().getSelectedSlot();
+        pendingSlot = axe;
         player.getInventory().setSelectedSlot(axe);
-        client.gameMode.attack(player, target);
-        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
-        player.getInventory().setSelectedSlot(previous);
+        Keys.tap(client, client.options.keyAttack);
         wait = -1;
-        pause = Timing.delay(8, 16);
     }
 }

@@ -3,7 +3,6 @@ package dev.zoomplus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -58,7 +57,7 @@ class UseAssist {
             return;
         }
 
-        client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+        Keys.tap(client, client.options.keyUse);
         wait = -1;
         pause = Timing.delay(30, 50);
     }

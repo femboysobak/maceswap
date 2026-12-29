@@ -2,12 +2,11 @@ package dev.zoomplus;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
 
-public class Core implements ExtraTask {
+class Core {
     private static final double MIN_FALL = 1.5;
     private static final float MIN_CHARGE = 0.9F;
 
@@ -18,10 +17,9 @@ public class Core implements ExtraTask {
     private final TargetAssist targetAssist = new TargetAssist();
     private double peakY = Double.NaN;
 
-    public Core() {}
+    Core() {}
 
-    @Override
-    public void run(Minecraft client, boolean actionPressed) {
+    void run(Minecraft client, boolean actionPressed) {
         if (Prefs.fov) guardAssist.tick(client);
         tick(client);
         slotAssist.tick(client, actionPressed);
@@ -76,8 +74,7 @@ public class Core implements ExtraTask {
         }
         if (!targetAssist.ready()) return;
 
-        client.gameMode.attack(player, target);
+        Keys.tap(client, client.options.keyAttack);
         peakY = player.getY();
-        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
     }
 }
