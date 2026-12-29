@@ -2,9 +2,7 @@ package dev.zoomplus;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.EntityHitResult;
 
 class Core {
     private static final double MIN_FALL = 1.5;
@@ -44,7 +42,7 @@ class Core {
 
         extraAssist.tick(client, player, falling);
 
-        if (!Prefs.smooth || (Prefs.hold && !falling)) {
+        if (!Prefs.smooth || !falling) {
             targetAssist.reset();
             return;
         }
@@ -57,18 +55,6 @@ class Core {
             return;
         }
         if (player.getAttackStrengthScale(0.5F) < MIN_CHARGE) {
-            targetAssist.reset();
-            return;
-        }
-        if (!(client.hitResult instanceof EntityHitResult hit)) {
-            targetAssist.reset();
-            return;
-        }
-        if (!(hit.getEntity() instanceof LivingEntity target) || !target.isAlive()) {
-            targetAssist.reset();
-            return;
-        }
-        if (!player.isWithinEntityInteractionRange(target, 0.0)) {
             targetAssist.reset();
             return;
         }

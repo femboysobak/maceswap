@@ -6,7 +6,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.EntityHitResult;
 
 class GuardAssist {
     private int pause = 0;
@@ -29,7 +28,7 @@ class GuardAssist {
             pause--;
             return;
         }
-        if (player == null || client.gameMode == null) {
+        if (player == null || client.level == null || client.gameMode == null) {
             wait = -1;
             return;
         }
@@ -47,15 +46,16 @@ class GuardAssist {
             wait = -1;
             return;
         }
-        if (!(client.hitResult instanceof EntityHitResult hit)) {
-            wait = -1;
-            return;
+
+        boolean guarded = false;
+        for (Player other : client.level.players()) {
+            if (other != player && other.isAlive() && other.isBlocking()
+                    && player.distanceToSqr(other) <= 12.25) {
+                guarded = true;
+                break;
+            }
         }
-        if (!(hit.getEntity() instanceof Player target) || !target.isAlive() || !target.isBlocking()) {
-            wait = -1;
-            return;
-        }
-        if (!player.isWithinEntityInteractionRange(target, 0.0)) {
+        if (!guarded) {
             wait = -1;
             return;
         }

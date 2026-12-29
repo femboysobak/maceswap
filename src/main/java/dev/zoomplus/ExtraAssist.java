@@ -4,9 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.EntityHitResult;
 
 class ExtraAssist {
     private static final float MIN_CHARGE = 0.9F;
@@ -40,18 +38,6 @@ class ExtraAssist {
             return;
         }
         if (player.getAttackStrengthScale(0.5F) < MIN_CHARGE) {
-            wait = -1;
-            return;
-        }
-        if (!(client.hitResult instanceof EntityHitResult hit)) {
-            wait = -1;
-            return;
-        }
-        if (!(hit.getEntity() instanceof LivingEntity target) || !target.isAlive()) {
-            wait = -1;
-            return;
-        }
-        if (!player.isWithinEntityInteractionRange(target, 0.0)) {
             wait = -1;
             return;
         }
