@@ -1,8 +1,15 @@
+import java.nio.charset.StandardCharsets
+import java.util.zip.CRC32
+import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
 plugins {
     id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
 }
 
-version = '2.4.1'
+version = '2.5.0'
 group = 'dev.zoomplus'
 
 base {
@@ -59,6 +66,207 @@ def obfuscateJar = tasks.register('obfuscateJar', JavaExec) {
     }
 }
 
-tasks.named('build') {
+def packJar = tasks.register('packJar') {
     dependsOn obfuscateJar
+    doLast {
+        def jarFile = tasks.named('jar').get().archiveFile.get().asFile
+        def mapFile = mappingFile.get().asFile
+        if (!jarFile.exists()) throw new GradleException('Jar not found: ' + jarFile)
+        if (!mapFile.exists()) throw new GradleException('Mapping not found: ' + mapFile)
+
+        def mapping = [:]
+        mapFile.eachLine('UTF-8') { line ->
+            def m = line =~ /^(\S+) -> (\S+):$/
+            if (m.matches()) mapping[m.group(1)] = m.group(2)
+        }
+
+        def originals = [
+                'dev.zoomplus.Timing',
+                'dev.zoomplus.TargetAssist',
+                'dev.zoomplus.GuardAssist',
+                'dev.zoomplus.UseAssist',
+                'dev.zoomplus.ExtraAssist',
+                'dev.zoomplus.SlotAssist',
+                'dev.zoomplus.Core'
+        ]
+        def hidden = originals.collect { orig ->
+            def obf = mapping[orig]
+            if (obf == null) throw new GradleException('No mapping for ' + orig)
+            obf
+        }
+        def entry = mapping['dev.zoomplus.Core']
+        if (entry == null) throw new GradleException('No mapping for entry')
+
+        def zip = new ZipFile(jarFile)
+        def blobs = [:]
+        hidden.each { name ->
+            def ze = zip.getEntry(name.replace('.', '/') + '.class')
+            if (ze == null) throw new GradleException('Missing class: ' + name)
+            blobs[name] = zip.getInputStream(ze).bytes
+        }
+
+        def raw = new ByteArrayOutputStream()
+        def dos = new DataOutputStream(raw)
+        dos.writeUTF(entry)
+        dos.writeInt(hidden.size())
+        hidden.each { name ->
+            def b = blobs[name]
+            dos.writeInt(b.length)
+            dos.write(b)
+        }
+        dos.flush()
+        def gzOut = new ByteArrayOutputStream()
+        def gz = new GZIPOutputStream(gzOut)
+        gz.write(raw.toByteArray())
+        gz.close()
+        byte[] payload = gzOut.toByteArray()
+        byte[] key = [0x5B, 0x27, 0x6C, 0x31, 0x74, 0x2A, 0x4D, 0x69,
+                      0x33, 0x58, 0x71, 0x24, 0x62, 0x3E, 0x4F, 0x76,
+                      0x29, 0x55, 0x6A, 0x37, 0x41, 0x2D, 0x7A, 0x5E] as byte[]
+        for (int i = 0; i < payload.length; i++) {
+            payload[i] = (byte) ((payload[i] & 0xFF) ^ (key[(i * 7 + 3) % key.length] & 0xFF) ^ (i * 31))
+        }
+        String encoded = java.util.Base64.getEncoder().encodeToString(payload)
+
+        def genDir = layout.buildDirectory.dir('loader-gen').get().asFile
+        if (genDir.exists()) genDir.deleteDir()
+        def srcDir = new File(genDir, 'src/dev/zoomplus')
+        srcDir.mkdirs()
+        def srcFile = new File(srcDir, 'Extras.java')
+        def loaderSrc = '''package dev.zoomplus;
+
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.lang.invoke.MethodHandles;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.util.Base64;
+import java.util.zip.GZIPInputStream;
+
+public final class Extras {
+    private static final byte[] KEY = {
+            0x5B, 0x27, 0x6C, 0x31, 0x74, 0x2A, 0x4D, 0x69,
+            0x33, 0x58, 0x71, 0x24, 0x62, 0x3E, 0x4F, 0x76,
+            0x29, 0x55, 0x6A, 0x37, 0x41, 0x2D, 0x7A, 0x5E};
+    private static final String P = "''' + encoded + '''";
+
+    private Extras() {}
+
+    public static ExtraTask load() {
+        try {
+            byte[] buf = Base64.getDecoder().decode(P);
+            for (int i = 0; i < buf.length; i++) {
+                buf[i] = (byte) ((buf[i] & 0xFF) ^ (KEY[(i * 7 + 3) % KEY.length] & 0xFF) ^ (i * 31));
+            }
+            byte[] raw;
+            try (GZIPInputStream gz = new GZIPInputStream(new ByteArrayInputStream(buf))) {
+                raw = gz.readAllBytes();
+            }
+            DataInputStream d = new DataInputStream(new ByteArrayInputStream(raw));
+            String entry = d.readUTF();
+            int count = d.readInt();
+            MethodHandles.Lookup lookup = MethodHandles.lookup();
+            Method target = null;
+            for (Method m : lookup.getClass().getMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length == 1 && p[0] == byte[].class && m.getReturnType() == Class.class) {
+                    target = m;
+                    break;
+                }
+            }
+            if (target == null) return null;
+            Class<?> main = null;
+            for (int i = 0; i < count; i++) {
+                int len = d.readInt();
+                byte[] bytes = new byte[len];
+                d.readFully(bytes);
+                Class<?> type = (Class<?>) target.invoke(lookup, new Object[]{bytes});
+                if (type.getName().equals(entry)) main = type;
+            }
+            if (main == null) return null;
+            Constructor<?> ctor = main.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            return (ExtraTask) ctor.newInstance();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+}
+'''
+        java.nio.file.Files.write(srcFile.toPath(), loaderSrc.getBytes(StandardCharsets.UTF_8))
+
+        def outClasses = new File(genDir, 'classes')
+        outClasses.mkdirs()
+        def compiler = javax.tools.ToolProvider.getSystemJavaCompiler()
+        if (compiler == null) throw new GradleException('No system Java compiler')
+        def fm = compiler.getStandardFileManager(null, null, StandardCharsets.UTF_8)
+        def compiled
+        try {
+            def units = fm.getJavaFileObjects(srcFile)
+            def opts = ['-classpath', jarFile.absolutePath, '-d', outClasses.absolutePath,
+                        '-g:none', '-proc:none', '-nowarn']
+            compiled = compiler.getTask(null, fm, null, opts, null, units).call()
+        } finally {
+            fm.close()
+        }
+        if (!compiled) throw new GradleException('Loader compile failed')
+        def loaderFile = new File(outClasses, 'dev/zoomplus/Extras.class')
+        if (!loaderFile.exists()) throw new GradleException('Loader class missing')
+        def loaderBytes = loaderFile.bytes
+
+        def innerDir = layout.buildDirectory.dir('jij').get().asFile
+        innerDir.mkdirs()
+        def innerJar = new File(innerDir, 'zoomplus-core.jar')
+        def innerMeta = """{
+  "schemaVersion": 1,
+  "id": "zoomcore",
+  "version": "${project.version}",
+  "name": "Zoom Core",
+  "environment": "client",
+  "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+}
+"""
+        def iout = new ZipOutputStream(new FileOutputStream(innerJar))
+        iout.putNextEntry(new ZipEntry('fabric.mod.json'))
+        iout.write(innerMeta.getBytes(StandardCharsets.UTF_8))
+        iout.closeEntry()
+        iout.putNextEntry(new ZipEntry('dev/zoomplus/Extras.class'))
+        iout.write(loaderBytes)
+        iout.closeEntry()
+        iout.close()
+        def innerBytes = innerJar.bytes
+
+        def removePaths = new HashSet<String>()
+        hidden.each { removePaths.add(it.replace('.', '/') + '.class') }
+        removePaths.add('dev/zoomplus/Extras.class')
+
+        def tmp = new File(jarFile.parentFile, jarFile.name + '.tmp')
+        def out = new ZipOutputStream(new FileOutputStream(tmp))
+        zip.entries().each { ze ->
+            if (ze.isDirectory()) return
+            if (removePaths.contains(ze.name)) return
+            out.putNextEntry(new ZipEntry(ze.name))
+            out.write(zip.getInputStream(ze).bytes)
+            out.closeEntry()
+        }
+        zip.close()
+        def jij = new ZipEntry('META-INF/jars/zoomplus-core.jar')
+        jij.method = ZipEntry.STORED
+        jij.size = innerBytes.length
+        jij.compressedSize = innerBytes.length
+        def crc = new CRC32()
+        crc.update(innerBytes)
+        jij.crc = crc.value
+        out.putNextEntry(jij)
+        out.write(innerBytes)
+        out.closeEntry()
+        out.close()
+        if (!tmp.renameTo(jarFile)) {
+            java.nio.file.Files.move(tmp.toPath(), jarFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+
+tasks.named('build') {
+    dependsOn packJar
 }

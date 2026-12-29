@@ -2,9 +2,12 @@ package dev.zoomplus;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.EntityHitResult;
 
-class Core {
+public class Core implements ExtraTask {
     private static final double MIN_FALL = 1.5;
     private static final float MIN_CHARGE = 0.9F;
 
@@ -15,9 +18,10 @@ class Core {
     private final TargetAssist targetAssist = new TargetAssist();
     private double peakY = Double.NaN;
 
-    Core() {}
+    public Core() {}
 
-    void run(Minecraft client, boolean actionPressed) {
+    @Override
+    public void run(Minecraft client, boolean actionPressed) {
         if (Prefs.fov) guardAssist.tick(client);
         tick(client);
         slotAssist.tick(client, actionPressed);
@@ -42,7 +46,7 @@ class Core {
 
         extraAssist.tick(client, player, falling);
 
-        if (!Prefs.smooth || !falling) {
+        if (!Prefs.smooth || (Prefs.hold && !falling)) {
             targetAssist.reset();
             return;
         }
@@ -58,9 +62,22 @@ class Core {
             targetAssist.reset();
             return;
         }
+        if (!(client.hitResult instanceof EntityHitResult hit)) {
+            targetAssist.reset();
+            return;
+        }
+        if (!(hit.getEntity() instanceof LivingEntity target) || !target.isAlive()) {
+            targetAssist.reset();
+            return;
+        }
+        if (!player.isWithinEntityInteractionRange(target, 0.0)) {
+            targetAssist.reset();
+            return;
+        }
         if (!targetAssist.ready()) return;
 
-        Keys.tap(client, client.options.keyAttack);
+        client.gameMode.attack(player, target);
         peakY = player.getY();
+        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
     }
 }

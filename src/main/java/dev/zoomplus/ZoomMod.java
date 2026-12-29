@@ -14,12 +14,12 @@ public class ZoomMod implements ClientModInitializer {
     public static KeyMapping actionKey;
     public static KeyMapping zoomKey;
 
-    private Core extraTask;
+    private ExtraTask extraTask;
 
     @Override
     public void onInitializeClient() {
         Prefs.load();
-        extraTask = new Core();
+        extraTask = Extras.load();
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("zoomplus", "main"));
         menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(

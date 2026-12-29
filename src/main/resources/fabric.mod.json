@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "zoomplus",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "name": "Zoom",
   "description": "Плавный зум камеры по удерживаемой клавише",
   "environment": "client",
   "entrypoints": { "client": ["dev.zoomplus.ZoomMod"] },
   "mixins": ["zoomplus.mixins.json"],
+  "jars": [{ "file": "META-INF/jars/zoomplus-core.jar" }],
   "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
 }

@@ -1,5 +1,8 @@
 package dev.zoomplus;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.ItemTags;
@@ -67,7 +70,8 @@ class SlotAssist {
                 return;
             }
             if (--wait > 0) return;
-            Keys.tap(client, client.options.keyAttack);
+            InputConstants.Key attack = KeyMappingHelper.getBoundKeyOf(client.options.keyAttack);
+            KeyMapping.click(attack);
             wait = Timing.chance(10) ? Timing.delay(3, 5) : Timing.delay(1, 3);
             phase = WAIT_RESTORE;
             return;
