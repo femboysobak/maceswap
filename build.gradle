@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
 }
 
@@ -36,18 +36,18 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 def obfuscateJar = tasks.register('obfuscateJar', JavaExec) {
-    dependsOn tasks.named('remapJar')
+    dependsOn tasks.named('jar')
     classpath = configurations.proguardCli
     mainClass = 'proguard.ProGuard'
     doFirst {
-        def inJar = tasks.named('remapJar').get().archiveFile.get().asFile
+        def inJar = tasks.named('jar').get().archiveFile.get().asFile
         def outDir = layout.buildDirectory.dir('obf').get().asFile
         outDir.mkdirs()
         def outJar = new File(outDir, inJar.name)
         args = ['-injars', inJar.absolutePath, '-outjars', outJar.absolutePath, '@' + file('proguard.pro').absolutePath]
     }
     doLast {
-        def inJar = tasks.named('remapJar').get().archiveFile.get().asFile
+        def inJar = tasks.named('jar').get().archiveFile.get().asFile
         def outJar = new File(layout.buildDirectory.dir('obf').get().asFile, inJar.name)
         if (!outJar.exists()) throw new GradleException('ProGuard output not found: ' + outJar)
         java.nio.file.Files.copy(outJar.toPath(), inJar.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
